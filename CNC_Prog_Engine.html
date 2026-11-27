@@ -1,0 +1,455 @@
+<!-- Created by YJU_Mech_RAY for the Greater Glory and Honor to GOD!!! -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Dynamic Quiz Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap');
+        
+        body { 
+            font-family: 'Inter', 'Noto Sans KR', sans-serif; 
+            background-color: #f8fafc; 
+            color: #0f172a; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        .nav-btn.active { background-color: #2563eb; color: white; border-color: #2563eb; }
+        .lesson-btn.active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: 600; }
+        
+        .option-btn { transition: all 0.2s ease-in-out; }
+        .option-btn:not(:disabled):hover { border-color: #93c5fd; background-color: #eff6ff; }
+        .option-btn.correct-reveal { border-color: #22c55e; background-color: #f0fdf4; box-shadow: 0 0 0 1px #22c55e; }
+        .option-btn.selected-wrong { border-color: #ef4444; background-color: #fef2f2; }
+        
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        
+        /* Hide scrollbar for mobile horizontal scrolling tabs */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(5px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        /* Loading spinner animation */
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #2563eb;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom dropdown styling */
+        select#subject-selector {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg fill='black' height='24' viewBox='0 0 24 24' width='24' xmlns='http://www.w3.org/2000/svg'><path d='M7 10l5 5 5-5z'/><path d='M0 0h24v24H0z' fill='none'/></svg>");
+            background-repeat: no-repeat;
+            background-position-x: 100%;
+            background-position-y: 50%;
+            padding-right: 2rem;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm hidden" id="main-header">
+        <div class="max-w-4xl mx-auto px-4 py-3 sm:py-4">
+            
+            <!-- Subject Selector -->
+            <div class="flex items-center gap-2 mb-3 sm:mb-4">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477-4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path></svg>
+                <select id="subject-selector" class="text-lg sm:text-xl font-bold text-slate-800 bg-transparent border-none outline-none cursor-pointer hover:text-blue-600 transition-colors focus:ring-0 truncate w-full">
+                    <!-- Options populated via JS -->
+                </select>
+            </div>
+
+            <!-- Mobile Optimized Nav: Horizontal scroll -->
+            <div class="flex overflow-x-auto hide-scrollbar gap-2 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" id="week-nav"></div>
+            <div class="flex overflow-x-auto hide-scrollbar gap-4 border-b border-slate-200 mt-1 sm:mt-2 pb-1 sm:pb-2 -mx-4 px-4 sm:mx-0 sm:px-0" id="lesson-nav"></div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-4xl mx-auto w-full px-3 sm:px-4 py-4 sm:py-8">
+        
+        <!-- Loading UI -->
+        <div id="loading-container" class="flex flex-col items-center justify-center h-64">
+            <div class="loader mb-4"></div>
+            <p class="text-slate-500 font-medium">Fetching latest quiz data...</p>
+        </div>
+
+        <!-- Error UI -->
+        <div id="error-container" class="hidden bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+            <svg class="w-12 h-12 text-red-50 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h2 class="text-lg font-bold text-slate-800 mb-2">Failed to load quiz data</h2>
+            <p id="error-message-text" class="text-slate-600 mb-4 text-sm font-mono break-words">Please check your connection or verify the GitHub JSON URL.</p>
+            <button onclick="fetchQuizData()" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-6 rounded-lg transition-transform active:scale-[0.98]">Retry</button>
+        </div>
+
+        <!-- Quiz UI -->
+        <div id="quiz-container" class="hidden bg-white rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-8">
+            <div class="flex justify-between items-center mb-5 sm:mb-6">
+                <span id="quiz-title" class="font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-full text-xs sm:text-sm"></span>
+                <span class="text-xs sm:text-sm font-medium text-slate-500">Question <span id="current-q-num">1</span> of <span id="total-q-num">4</span></span>
+            </div>
+            
+            <div class="w-full bg-slate-100 rounded-full h-2 sm:h-2.5 mb-6 sm:mb-8">
+                <div id="progress-bar" class="bg-blue-600 h-2 sm:h-2.5 rounded-full transition-all duration-300" style="width: 25%"></div>
+            </div>
+            
+            <div class="mb-6 sm:mb-8">
+                <h2 id="question-en" class="text-lg sm:text-2xl font-bold text-slate-900 mb-2 leading-relaxed"></h2>
+                <h3 id="question-ko" class="text-sm sm:text-base text-slate-500 font-normal leading-relaxed"></h3>
+            </div>
+            
+            <div id="options-container" class="space-y-3 mb-6 sm:mb-8"></div>
+            
+            <div id="feedback-container" class="hidden fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8">
+                <div class="flex items-start gap-2 sm:gap-3">
+                    <div id="feedback-icon" class="mt-0.5 shrink-0"></div>
+                    <div class="w-full">
+                        <h4 id="feedback-title" class="font-bold mb-1 sm:mb-2 text-sm sm:text-base"></h4>
+                        <div class="space-y-1.5">
+                            <p id="feedback-en" class="text-sm sm:text-base font-semibold text-slate-800"></p>
+                            <p id="feedback-ko" class="text-xs sm:text-sm font-normal text-slate-500"></p>
+                            
+                            <!-- Maia's Memory Tool UI (Dynamically Hidden/Shown) -->
+                            <div id="feedback-mt" class="hidden mt-3 p-3 bg-indigo-50 border border-indigo-200 rounded-lg text-sm sm:text-base font-medium text-indigo-800 shadow-sm flex items-start gap-2">
+                                <span class="text-lg leading-none shrink-0 pt-0.5">🧠</span>
+                                <span id="feedback-mt-text" class="leading-relaxed"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-end">
+                <button id="next-btn" class="hidden w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-8 rounded-xl transition-transform shadow-sm">Next Question</button>
+            </div>
+        </div>
+
+        <!-- Results UI -->
+        <div id="results-container" class="hidden bg-white rounded-xl sm:rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 text-center fade-in">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
+                <svg class="w-8 h-8 sm:w-10 sm:h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-slate-800 mb-2">Section Completed!</h2>
+            <p class="text-sm sm:text-base text-slate-600 mb-6">You have finished <span id="result-title" class="font-semibold"></span>.</p>
+            
+            <div class="bg-slate-50 rounded-xl p-4 sm:p-6 mb-6 sm:mb-8 inline-block min-w-[150px] sm:min-w-[200px]">
+                <p class="text-xs sm:text-sm text-slate-500 mb-1">Your Score</p>
+                <p class="text-3xl sm:text-4xl font-bold text-blue-600"><span id="final-score">0</span> / <span id="final-total">4</span></p>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row justify-center gap-3 sm:gap-4">
+                <button id="restart-btn" class="w-full sm:w-auto bg-white border-2 border-slate-200 hover:border-slate-300 active:scale-[0.98] text-slate-700 font-semibold py-3 px-6 rounded-xl transition-transform">Try Again</button>
+                <button id="next-lesson-btn" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold py-3 px-6 rounded-xl transition-transform shadow-sm">Next Lesson</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // DYNAMIC DATA CONFIGURATION
+        // ==========================================
+        const DATA_URL = "https://raw.githubusercontent.com/yjmechray/CNC-Programming/refs/heads/main/CNC_Prog_Quiz.json"; 
+
+        let quizData = {}; 
+        let currentSubject = null;
+        let currentWeek = null;
+        let currentLesson = null;
+        
+        let currentQuestions = [];
+        let currentQIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        const mainHeader = document.getElementById('main-header');
+        const subjectSelector = document.getElementById('subject-selector');
+        const loadingContainer = document.getElementById('loading-container');
+        const errorContainer = document.getElementById('error-container');
+        const weekNav = document.getElementById('week-nav');
+        const lessonNav = document.getElementById('lesson-nav');
+        const quizContainer = document.getElementById('quiz-container');
+        const resultsContainer = document.getElementById('results-container');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const nextBtn = document.getElementById('next-btn');
+        
+        const iconCorrect = `<svg class="w-5 h-5 sm:w-6 sm:h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+        const iconWrong = `<svg class="w-5 h-5 sm:w-6 sm:h-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+        async function fetchQuizData() {
+            loadingContainer.classList.remove('hidden');
+            errorContainer.classList.add('hidden');
+            quizContainer.classList.add('hidden');
+            mainHeader.classList.add('hidden');
+
+            try {
+                const urlWithCacheBust = `${DATA_URL}?t=${new Date().getTime()}`;
+                const response = await fetch(urlWithCacheBust); 
+                
+                if (!response.ok) throw new Error(`HTTP Error ${response.status}: File not found`);
+                
+                quizData = await response.json();
+                loadingContainer.classList.add('hidden');
+                initApp();
+                
+            } catch (error) {
+                console.error("Failed to load quiz JSON:", error);
+                loadingContainer.classList.add('hidden');
+                errorContainer.classList.remove('hidden');
+                document.getElementById('error-message-text').innerText = `Error: ${error.message}`;
+            }
+        }
+
+        function initApp() { 
+            const subjects = Object.keys(quizData);
+            if (subjects.length === 0) {
+                errorContainer.classList.remove('hidden');
+                return;
+            }
+
+            mainHeader.classList.remove('hidden');
+            
+            subjectSelector.innerHTML = '';
+            subjects.forEach(subject => {
+                const option = document.createElement('option');
+                option.value = subject;
+                option.innerText = subject;
+                subjectSelector.appendChild(option);
+            });
+            
+            currentSubject = subjects[0];
+            const weeks = Object.keys(quizData[currentSubject]);
+            currentWeek = weeks[0];
+            const lessons = Object.keys(quizData[currentSubject][currentWeek]);
+            currentLesson = lessons[0];
+            
+            subjectSelector.addEventListener('change', (e) => {
+                selectSubject(e.target.value);
+            });
+            
+            renderNav(); 
+            loadQuiz(); 
+        }
+
+        function selectSubject(subject) {
+            currentSubject = subject;
+            const weeks = Object.keys(quizData[currentSubject]);
+            currentWeek = weeks[0];
+            const lessons = Object.keys(quizData[currentSubject][currentWeek]);
+            currentLesson = lessons[0];
+            renderNav();
+            loadQuiz();
+        }
+
+        function renderNav() {
+            weekNav.innerHTML = '';
+            if (quizData[currentSubject]) {
+                Object.keys(quizData[currentSubject]).forEach(week => {
+                    const btn = document.createElement('button');
+                    btn.innerText = week;
+                    btn.className = `nav-btn whitespace-nowrap px-3 sm:px-4 py-1.5 sm:py-2 text-xs sm:text-sm font-semibold rounded-full border border-slate-300 text-slate-600 hover:bg-slate-100 ${week === currentWeek ? 'active' : ''}`;
+                    btn.onclick = () => selectWeek(week);
+                    weekNav.appendChild(btn);
+                });
+            }
+            
+            lessonNav.innerHTML = '';
+            if (quizData[currentSubject] && quizData[currentSubject][currentWeek]) {
+                Object.keys(quizData[currentSubject][currentWeek]).forEach(lesson => {
+                    const btn = document.createElement('button');
+                    btn.innerText = lesson;
+                    btn.className = `lesson-btn whitespace-nowrap px-2 py-2 sm:py-3 text-xs sm:text-sm text-slate-500 hover:text-slate-800 ${lesson === currentLesson ? 'active' : ''}`;
+                    btn.onclick = () => selectLesson(lesson);
+                    lessonNav.appendChild(btn);
+                });
+            }
+        }
+
+        function selectWeek(week) { 
+            currentWeek = week; 
+            currentLesson = Object.keys(quizData[currentSubject][week])[0]; 
+            renderNav(); 
+            loadQuiz(); 
+        }
+        
+        function selectLesson(lesson) { 
+            currentLesson = lesson; 
+            renderNav(); 
+            loadQuiz(); 
+        }
+
+        function loadQuiz() {
+            currentQuestions = quizData[currentSubject][currentWeek][currentLesson];
+            currentQIndex = 0; 
+            score = 0;
+            
+            document.getElementById('quiz-title').innerText = `${currentWeek} - ${currentLesson}`;
+            document.getElementById('total-q-num').innerText = currentQuestions.length;
+            
+            quizContainer.classList.remove('hidden'); 
+            resultsContainer.classList.add('hidden');
+            
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            hasAnswered = false;
+            const q = currentQuestions[currentQIndex];
+            
+            document.getElementById('current-q-num').innerText = currentQIndex + 1;
+            
+            let progressPercent = 0;
+            if (currentQuestions.length > 1) {
+                progressPercent = ((currentQIndex) / currentQuestions.length) * 100;
+            } else {
+                progressPercent = currentQIndex === 0 ? 50 : 100;
+            }
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+            
+            document.getElementById('question-en').innerText = q.qE;
+            document.getElementById('question-ko').innerText = q.qK;
+            
+            optionsContainer.innerHTML = '';
+            q.o.forEach((optText, index) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full text-left p-3 sm:p-4 rounded-xl border-2 border-slate-200 text-slate-700 bg-white shadow-sm flex items-start gap-2 sm:gap-3 active:scale-[0.98]";
+                
+                let formattedText = `<span class="font-bold text-slate-900 text-sm sm:text-base">${optText}</span>`;
+                
+                const match = optText.match(/^(.*?)\s*\((.*)\)$/);
+                if (match) {
+                    const p1 = match[1]; const p2 = match[2];
+                    if (/[가-힣]/.test(p1) && !/[가-힣]/.test(p2)) {
+                        formattedText = `<span class="block font-bold text-slate-900 text-sm sm:text-base">${p2}</span><span class="block text-xs font-normal text-slate-500 mt-0.5 sm:mt-1">${p1}</span>`;
+                    } else {
+                        formattedText = `<span class="block font-bold text-slate-900 text-sm sm:text-base">${p1}</span><span class="block text-xs font-normal text-slate-500 mt-0.5 sm:mt-1">${p2}</span>`;
+                    }
+                }
+                
+                const letter = String.fromCharCode(65 + index);
+                btn.innerHTML = `<span class="flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center border border-slate-200 text-xs sm:text-base mt-0.5">${letter}</span><div class="flex-grow mt-0.5">${formattedText}</div>`;
+                btn.onclick = () => handleAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+            
+            feedbackContainer.classList.add('hidden'); 
+            nextBtn.classList.add('hidden');
+        }
+
+        function handleAnswer(selectedIndex) {
+            if (hasAnswered) return;
+            hasAnswered = true;
+            
+            const q = currentQuestions[currentQIndex];
+            const isCorrect = selectedIndex === q.a;
+            
+            if (isCorrect) score++;
+
+            const buttons = optionsContainer.querySelectorAll('button');
+            buttons.forEach((btn, idx) => {
+                btn.disabled = true;
+                btn.classList.remove('hover:border-blue-300', 'hover:bg-eff6ff');
+                if (idx === q.a) {
+                    btn.classList.add('correct-reveal');
+                    btn.querySelector('span:first-child').className = "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-green-500 text-white font-bold flex items-center justify-center text-xs sm:text-base";
+                } else if (idx === selectedIndex && !isCorrect) {
+                    btn.classList.add('selected-wrong');
+                    btn.querySelector('span:first-child').className = "flex-shrink-0 w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-red-500 text-white font-bold flex items-center justify-center text-xs sm:text-base";
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            });
+
+            document.getElementById('feedback-icon').innerHTML = isCorrect ? iconCorrect : iconWrong;
+            document.getElementById('feedback-title').innerText = isCorrect ? 'Correct!' : 'Incorrect';
+            document.getElementById('feedback-title').className = isCorrect ? 'font-bold mb-1 sm:mb-2 text-sm sm:text-base text-green-700' : 'font-bold mb-1 sm:mb-2 text-sm sm:text-base text-red-700';
+            
+            feedbackContainer.className = isCorrect 
+                ? 'fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8 bg-green-50 border border-green-100' 
+                : 'fade-in rounded-xl p-4 sm:p-5 mb-6 sm:mb-8 bg-red-50 border border-red-100';
+                
+            document.getElementById('feedback-en').innerText = q.eE;
+            document.getElementById('feedback-ko').innerText = q.eK;
+            
+            // Render Memory Tool if it exists in JSON
+            const mtContainer = document.getElementById('feedback-mt');
+            const mtText = document.getElementById('feedback-mt-text');
+            if (q.mT) {
+                // Strip redundant emoji from json string if present, so we can use custom styling
+                mtText.innerText = q.mT.replace('🛠️ Maia\'s Memory Tool: ', ''); 
+                mtContainer.classList.remove('hidden');
+            } else {
+                mtContainer.classList.add('hidden');
+            }
+            
+            feedbackContainer.classList.remove('hidden');
+            
+            nextBtn.innerText = (currentQIndex === currentQuestions.length - 1) ? 'View Results' : 'Next Question';
+            nextBtn.classList.remove('hidden');
+        }
+
+        nextBtn.onclick = () => {
+            if (currentQIndex < currentQuestions.length - 1) { 
+                currentQIndex++; 
+                renderQuestion(); 
+            } else { 
+                showResults(); 
+            }
+        };
+
+        function showResults() {
+            quizContainer.classList.add('hidden'); 
+            resultsContainer.classList.remove('hidden');
+            
+            document.getElementById('result-title').innerText = `${currentWeek} - ${currentLesson}`;
+            document.getElementById('final-score').innerText = score;
+            document.getElementById('final-total').innerText = currentQuestions.length;
+
+            const weekKeys = Object.keys(quizData[currentSubject]);
+            const lessonKeys = Object.keys(quizData[currentSubject][currentWeek]);
+            const subjectKeys = Object.keys(quizData);
+            
+            let nextLessonIndex = lessonKeys.indexOf(currentLesson) + 1;
+            let nextWeekIndex = weekKeys.indexOf(currentWeek) + 1;
+            let nextSubjectIndex = subjectKeys.indexOf(currentSubject) + 1;
+            
+            const nextLessonBtn = document.getElementById('next-lesson-btn');
+            
+            if (nextLessonIndex < lessonKeys.length) {
+                nextLessonBtn.innerText = "Next Lesson";
+                nextLessonBtn.onclick = () => selectLesson(lessonKeys[nextLessonIndex]);
+                nextLessonBtn.classList.remove('hidden');
+            } else if (nextWeekIndex < weekKeys.length) {
+                nextLessonBtn.innerText = "Next Week";
+                nextLessonBtn.onclick = () => selectWeek(weekKeys[nextWeekIndex]);
+                nextLessonBtn.classList.remove('hidden');
+            } else if (nextSubjectIndex < subjectKeys.length) {
+                nextLessonBtn.innerText = "Next Subject";
+                nextLessonBtn.onclick = () => {
+                    subjectSelector.value = subjectKeys[nextSubjectIndex];
+                    selectSubject(subjectKeys[nextSubjectIndex]);
+                };
+                nextLessonBtn.classList.remove('hidden');
+            } else {
+                nextLessonBtn.classList.add('hidden');
+            }
+        }
+
+        document.getElementById('restart-btn').onclick = () => loadQuiz();
+        
+        window.onload = fetchQuizData;
+    </script>
+</body>
+</html>
