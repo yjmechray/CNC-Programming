@@ -487,20 +487,6 @@
 ]
 },
 {
-"code": "G92 X0. Y0. Z0. ;",
-"explanation": "Legacy Work Coordinate Setting (mentioned in Week 6 Lecture 1): Establishes the current tool tip position as the program origin (X0, Y0, Z0) without using G54 offsets. (공작물 좌표계 설정 지령: 현재 공구 위치를 프로그램 원점(0, 0, 0)으로 설정합니다.)",
-"breakdown": [
-{
-"part": "G92",
-"desc": "Coordinate system setting (공작물 좌표계 설정)"
-},
-{
-"part": "X0. Y0. Z0.",
-"desc": "Assigned origin coordinates (설정할 원점 좌표값)"
-}
-]
-},
-{
 "code": "T02 M06 ;",
 "explanation": "Calls Tool #2 and executes an automatic tool change via the ATC. (2번 공구를 호출하고 ATC로 자동 공구 교환을 수행합니다.)",
 "breakdown": [
@@ -599,6 +585,24 @@
 {
 "part": "M30",
 "desc": "Program end and rewind (프로그램 종료 및 리와인드)"
+}
+]
+},
+{
+"type": "header",
+"text": "Legacy Work Coordinate Alternative (G92 vs G54)"
+},
+{
+"code": "G92 X0. Y0. Z0. ;",
+"explanation": "Legacy Work Coordinate Setting (alternative to G54—never combine G92 with G54 in the same program): Assigns the current tool position as the program origin (X0, Y0, Z0). (공작물 좌표계 설정 지령: G54의 구형 대체 방식이며 G54와 혼용해서는 안 됩니다. 현재 공구 위치를 프로그램 원점(0, 0, 0)으로 설정합니다.)",
+"breakdown": [
+{
+"part": "G92",
+"desc": "Coordinate system setting, alternative to G54 (공작물 좌표계 설정, G54 대체 방식)"
+},
+{
+"part": "X0. Y0. Z0.",
+"desc": "Assigned origin coordinates (설정할 원점 좌표값)"
 }
 ]
 },
@@ -1168,7 +1172,7 @@
 },
 {
 "code": "N0010 G40 G17 G90 G70",
-"explanation": "NX CAM header block: Automatically numbers lines (N0010) and sets safety/unit modes. (NX CAM 포스트 프로세싱 출력: 자동으로 전개번호(N0010)를 부여하고 초기 모드를 설정합니다.)",
+"explanation": "NX CAM header block (verbatim from Slide 5): Automatically numbers lines (N0010) and sets safety/unit modes. Note: G70 is Inch mode on ISO/Fanuc (use G21/G71 for Metric in real production). (NX CAM 포스트 프로세싱 출력: 자동으로 전개번호(N0010)를 부여하고 초기 모드를 설정합니다. 참고: G70은 ISO/Fanuc 인치 단위이며, 실제 밀리미터 가공에서는 G21/G71을 사용합니다.)",
 "breakdown": [
 {
 "part": "N0010",
@@ -1177,6 +1181,10 @@
 {
 "part": "G40 G17 G90",
 "desc": "Radius comp cancel, XY plane, Absolute (보정취소, XY평면, 절대지령)"
+},
+{
+"part": "G70",
+"desc": "Inch unit code from slide post-processor; use G21/G71 for metric (슬라이드 포스트 출력 인치 코드; 미터법은 G21/G71)"
 }
 ]
 },
@@ -1212,7 +1220,7 @@
 },
 {
 "code": "G81 G90 G98 X50. Y50. Z100. R5. ;",
-"explanation": "Official Week 8 Quiz Block: G98 commands Initial Point Return (초기점 복귀), retracting the drill all the way to the initial starting Z height after hole machining for maximum fixture clearance. (8주차 퀴즈 기출 블록: G98은 초기점 복귀 지령으로, 구멍 가공 후 클램프 간섭을 피하기 위해 초기 Z 높이까지 완전히 복귀합니다.)",
+"explanation": "Official Week 8 Quiz Block (verbatim): G98 commands Initial Point Return, retracting the drill all the way to the initial starting Z height after hole machining for maximum fixture clearance. Note: In real cutting, Z depth is negative below R5. (e.g., Z-20.). (8주차 퀴즈 기출 블록: G98은 초기점 복귀 지령으로, 클램프 간섭을 피하기 위해 초기 Z 높이까지 완전히 복귀합니다. 참고: 실제 가공에서는 구멍 깊이 Z값이 R5.보다 낮은 음수(예: Z-20.)로 지정됩니다.)",
 "breakdown": [
 {
 "part": "G81",
@@ -1227,6 +1235,10 @@
 "desc": "Initial point return (초기점 복귀 - 정답!)"
 },
 {
+"part": "Z100.",
+"desc": "Quiz example Z word; real hole depth is negative below R (퀴즈 예시 Z값; 실제 가공 깊이는 음수 지정)"
+},
+{
 "part": "R5.",
 "desc": "R-point reference plane (R점 기준 위치)"
 }
@@ -1234,7 +1246,7 @@
 },
 {
 "code": "G81 G90 G99 X50. Y50. Z-20. R5. F150 ;",
-"explanation": "Contrast with G98: G99 commands R-Point Return (R점 복귀), retracting the drill only to R5. between holes for faster cycle time when no clamps block the path. (G98과의 비교: G99는 R점 복귀 지령으로, 구멍 가공 후 R5. 위치까지만 복귀하여 가공 시간을 단축합니다.)",
+"explanation": "Contrast with G98: G99 commands R-Point Return, retracting the drill only to R5. between holes for faster cycle time when no clamps block the path. (G98과의 비교: G99는 R점 복귀 지령으로, 구멍 가공 후 R5. 위치까지만 복귀하여 가공 시간을 단축합니다.)",
 "breakdown": [
 {
 "part": "G99",
@@ -1413,6 +1425,24 @@
 "desc": "Shift amount 0.2mm away from wall at bottom (바닥에서 공구 이격량 0.2mm)"
 }
 ]
+},
+{
+"code": "G80 G00 Z100. M09 ;",
+"explanation": "Cancels the active fine boring/tapping cycle (G80), retracts safely to Z100mm, and turns off coolant (M09). (활성화된 고정 사이클(G80)을 취소하고 Z100mm 안전 높이로 후퇴하며 절삭유(M09)를 끕니다.)",
+"breakdown": [
+{
+"part": "G80",
+"desc": "Cancels G84/G85/G76 canned cycles (고정 사이클 취소)"
+},
+{
+"part": "G00 Z100.",
+"desc": "Rapid retract to safe Z height (안전 높이 Z100 급속 복귀)"
+},
+{
+"part": "M09",
+"desc": "Coolant OFF (절삭유 끔)"
+}
+]
 }
 ],
 "week11": [
@@ -1450,7 +1480,7 @@
 },
 {
 "code": "G91 G01 Z-3. F80 ;",
-"explanation": "Incremental Z step-down inside the subprogram: Plunges an additional -3mm on each of the 4 repetitions (reaching Z-12mm total). (보조 프로그램 내부의 증분 Z축 절입: 반복할 때마다 현재 높이에서 3mm씩 추가로 하강합니다.)",
+"explanation": "Incremental Z step-down inside the subprogram: Plunges an additional -3mm outside the workpiece on each of the 4 repetitions (reaching Z-12mm total). (보조 프로그램 내부의 증분 Z축 절입: 반복할 때마다 공작물 외부 안전 위치에서 3mm씩 추가로 하강합니다.)",
 "breakdown": [
 {
 "part": "G91",
@@ -1473,6 +1503,20 @@
 {
 "part": "G41 D01",
 "desc": "Left cutter radius compensation (좌측 공구경 보정)"
+}
+]
+},
+{
+"code": "G40 G01 X-10. Y-10. ;",
+"explanation": "Cancels cutter radius compensation (G40) and returns to the external approach point (-10, -10) so the next G91 Z-3. plunge does not gouge the workpiece wall! (다음 반복 절입(G91 Z-3.) 시 공작물 벽면을 파먹지 않도록 공구경 보정(G40)을 해제하며 외부 안전 접근점(-10, -10)으로 복귀합니다!)",
+"breakdown": [
+{
+"part": "G40",
+"desc": "Cancel radius compensation before loop repeats (반복 전 공구경 보정 취소)"
+},
+{
+"part": "X-10. Y-10.",
+"desc": "Safe external plunge position for next pass (다음 패스를 위한 외부 안전 절입 위치)"
 }
 ]
 },
@@ -1663,12 +1707,30 @@
 ]
 },
 {
+"code": "G49 G00 Z100. M09 ;",
+"explanation": "Cancels Tool #1 length offset (G49), retracts safely to Z100mm, and shuts off coolant (M09) before tool change. (공구 교환 전 1번 공구의 길이 보정(G49)을 취소하고 Z100mm로 후퇴하며 절삭유(M09)를 끕니다.)",
+"breakdown": [
+{
+"part": "G49",
+"desc": "Cancel Tool #1 length offset (1번 공구 길이 보정 취소)"
+},
+{
+"part": "M09",
+"desc": "Coolant OFF before ATC swap (공구 교환 전 절삭유 끔)"
+}
+]
+},
+{
 "code": "G91 G28 Z0. M05 ;",
 "explanation": "Safely retracts Tool #1 to machine Z-zero and stops the spindle before calling the next tool. (다음 공구 교환 전에 1번 공구를 Z축 기계 원점으로 복귀시키고 주축을 정지합니다.)",
 "breakdown": [
 {
 "part": "G91 G28 Z0.",
 "desc": "Mandatory Z home return before M06 (공구 교환 전 필수 Z원점 복귀)"
+},
+{
+"part": "M05",
+"desc": "Spindle STOP (주축 정지)"
 }
 ]
 },
@@ -1714,11 +1776,91 @@
 },
 {
 "code": "G80 G49 G00 Z100. M09 ;",
-"explanation": "Cancels both the canned cycle (G80) and tool length offset (G49) before ending Operation 2. (2번 공구 공정을 마치고 고정 사이클(G80)과 길이 보정(G49)을 모두 해제합니다.)",
+"explanation": "Cancels both the canned cycle (G80) and tool length offset (G49), and turns coolant off before swapping to Tool #3. (3번 공구로 교환하기 전에 고정 사이클(G80)과 길이 보정(G49)을 해제하고 절삭유를 끕니다.)",
 "breakdown": [
 {
 "part": "G80 G49",
 "desc": "Cancels cycle and length offset together (사이클 및 길이보정 동시 취소)"
+}
+]
+},
+{
+"code": "G91 G28 Z0. M05 ;",
+"explanation": "Returns Tool #2 to Z home and stops the spindle for the Tool #3 change. (3번 공구 교환을 위해 2번 공구를 Z축 원점으로 복귀시키고 주축을 정지합니다.)",
+"breakdown": [
+{
+"part": "G91 G28 Z0.",
+"desc": "Z home return for ATC (ATC 공구 교환용 Z 원점 복귀)"
+}
+]
+},
+{
+"code": "T03 M06 ;",
+"explanation": "Operation 3: Loads Tool #3 (M8×1.25 Tap) via the ATC to thread the pre-drilled hole. (공정 3: 미리 뚫어둔 구멍에 나사산을 가공하기 위해 ATC로 3번 공구(M8×1.25 탭)를 장착합니다.)",
+"breakdown": [
+{
+"part": "T03 M06",
+"desc": "Tool #3 automatic change (3번 공구 자동 교환)"
+}
+]
+},
+{
+"code": "G54 G90 G00 X30. Y20. S200 M03 ;",
+"explanation": "Positions Tool #3 over the drilled hole at (30, 20) and starts the spindle at 200 RPM for tapping. (3번 탭 공구를 구멍 위치(30, 20)로 이동하고 태핑용 200 RPM으로 주축을 정회전시킵니다.)",
+"breakdown": [
+{
+"part": "S200 M03",
+"desc": "Tapping speed 200 RPM CW (태핑용 200 RPM 정회전)"
+}
+]
+},
+{
+"code": "G43 Z10. H03 M08 ;",
+"explanation": "Applies Tool #3's dedicated length offset H03 and turns coolant on. (3번 공구 전용 길이 보정 번호 H03을 적용하고 절삭유를 켭니다.)",
+"breakdown": [
+{
+"part": "G43 H03",
+"desc": "Matches Tool #3 with Length Offset H03 (T03과 H03 보정 번호 일치)"
+}
+]
+},
+{
+"code": "G98 G84 Z-20. R5. F250 ;",
+"explanation": "Executes synchronized M8×1.25 tapping (F = 200 × 1.25 = 250 mm/min) to Z-20mm. (동기 이송(F = 200 × 1.25 = 250 mm/min)으로 Z-20mm까지 M8×1.25 태핑 사이클을 실행합니다.)",
+"breakdown": [
+{
+"part": "G84 F250",
+"desc": "Synchronized tapping cycle (동기 태핑 사이클)"
+}
+]
+},
+{
+"code": "G80 G49 G00 Z100. M09 ;",
+"explanation": "Cancels the tapping cycle (G80) and Tool #3 length offset (G49), retracts to Z100, and turns off coolant. (태핑 사이클(G80)과 3번 공구 길이 보정(G49)을 취소하고 Z100으로 후퇴하며 절삭유를 끕니다.)",
+"breakdown": [
+{
+"part": "G80 G49 M09",
+"desc": "Cycle cancel, offset cancel, coolant OFF (사이클·보정 취소 및 절삭유 끔)"
+}
+]
+},
+{
+"code": "G91 G28 Z0. M05 ;",
+"explanation": "Returns the Z-axis to machine zero and stops the spindle. (Z축을 기계 원점으로 복귀시키고 주축을 정지합니다.)",
+"breakdown": [
+{
+"part": "G91 G28 Z0. M05",
+"desc": "Z home return and spindle stop (Z 원점 복귀 및 주축 정지)"
+}
+]
+},
+{
+"code": "M30 ;",
+"explanation": "Ends the 3-tool machining center program and rewinds memory to the start. (3공구 머시닝센터 통합 가공 프로그램을 종료하고 처음으로 되감습니다.)",
+"breakdown": [
+{
+"part": "M30",
+"desc": "Program end and rewind (프로그램 종료 및 리와인드)"
 }
 ]
 }
